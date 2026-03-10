@@ -1,0 +1,92 @@
+[
+  {
+    "category": "\ud83d\udcda Study",
+    "text": "Study Python for 1 hour",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcda Study",
+    "text": "Revise control systems notes",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcda Study",
+    "text": "Watch electronics lecture",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcda Study",
+    "text": "Practice coding problems",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcda Study",
+    "text": "Read 10 pages of a technical book",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcaa Fitness",
+    "text": "Morning run (5 km)",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcaa Fitness",
+    "text": "Workout / strength training",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcaa Fitness",
+    "text": "Stretching / mobility routine",
+    "done": false
+  },
+  {
+    "category": "\ud83c\udfb5 Music",
+    "text": "Practice guitar scales",
+    "done": false
+  },
+  {
+    "category": "\ud83c\udfb5 Music",
+    "text": "Learn a new song",
+    "done": false
+  },
+  {
+    "category": "\ud83d\udcaa Fitness",
+    "text": "Evening walk",
+    "done": false
+  },
+  {
+    "category": "\ud83c\udfb5 Music",
+    "text": "Record a short practice session",
+    "done": false
+  },
+  {
+    "category": "\ud83e\udde0 Productivity",
+    "text": "Clean workspace",
+    "done": false
+  },
+  {
+    "category": "\ud83c\udfb5 Music",
+    "text": "Ear training exercises",
+    "done": false
+  },
+  {
+    "category": "\ud83e\udde0 Productivity",
+    "text": "Plan tomorrow's schedule",
+    "done": false
+  },
+  {
+    "category": "\ud83e\udde0 Productivity",
+    "text": "Review internship tasks",
+    "done": false
+  },
+  {
+    "category": "\ud83e\udde0 Productivity",
+    "text": "Update GitHub projects",
+    "done": false
+  },
+  {
+    "category": "\ud83e\uddd1\u200d\ud83d\udcbb Tech / Projects",
+    "text": "Improve projects",
+    "done": false
+  }
+]

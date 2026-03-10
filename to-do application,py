@@ -1,0 +1,333 @@
+import tkinter as tk
+from tkinter import messagebox, font
+import json
+import os
+
+# ── Default tasks ──────────────────────────────────────────
+DEFAULT_TASKS = [
+    {"category": "📚 Study",       "text": "Study Python for 1 hour",          "done": False},
+    {"category": "📚 Study",       "text": "Revise control systems notes",      "done": False},
+    {"category": "📚 Study",       "text": "Watch electronics lecture",         "done": False},
+    {"category": "📚 Study",       "text": "Practice coding problems",          "done": False},
+    {"category": "📚 Study",       "text": "Read 10 pages of a technical book", "done": False},
+    {"category": "💪 Fitness",     "text": "Morning run (5 km)",                "done": False},
+    {"category": "💪 Fitness",     "text": "Workout / strength training",       "done": False},
+    {"category": "💪 Fitness",     "text": "Stretching / mobility routine",     "done": False},
+    {"category": "💪 Fitness",     "text": "Evening walk",                      "done": False},
+    {"category": "🎵 Music",       "text": "Practice guitar scales",            "done": False},
+    {"category": "🎵 Music",       "text": "Learn a new song",                  "done": False},
+    {"category": "🎵 Music",       "text": "Record a short practice session",   "done": False},
+    {"category": "🎵 Music",       "text": "Ear training exercises",            "done": False},
+    {"category": "🧠 Productivity","text": "Plan tomorrow's schedule",          "done": False},
+    {"category": "🧠 Productivity","text": "Clean workspace",                   "done": False},
+    {"category": "🧠 Productivity","text": "Review internship tasks",           "done": False},
+    {"category": "🧠 Productivity","text": "Update GitHub projects",            "done": False},
+    {"category": "🧑‍💻 Tech / Projects","text": "Improve projects",            "done": False},
+]
+
+SAVE_FILE = "tasks.json"
+
+CATEGORIES = ["All", "📚 Study", "💪 Fitness", "🎵 Music", "🧠 Productivity", "🧑‍💻 Tech / Projects"]
+
+CAT_COLORS = {
+    "📚 Study":            "#4f8ef7",
+    "💪 Fitness":          "#f76b6b",
+    "🎵 Music":            "#b56bdc",
+    "🧠 Productivity":     "#f5a623",
+    "🧑‍💻 Tech / Projects": "#2ec4b6",
+}
+
+BG       = "#1a1a2e"
+CARD     = "#16213e"
+SIDEBAR  = "#0f3460"
+ACCENT   = "#e94560"
+TEXT     = "#eaeaea"
+MUTED    = "#7a7a9a"
+DONE_CLR = "#3a3a5a"
+
+
+class TodoApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("My To-Do List")
+        self.root.geometry("780x580")
+        self.root.configure(bg=BG)
+        self.root.resizable(True, True)
+
+        self.tasks = self.load_tasks()
+        self.current_cat = tk.StringVar(value="All")
+        self.search_var  = tk.StringVar()
+        self.search_var.trace("w", lambda *a: self.refresh())
+
+        self.build_ui()
+        self.refresh()
+
+    # ── Persistence ───────────────────────────────────────
+    def load_tasks(self):
+        if os.path.exists(SAVE_FILE):
+            try:
+                with open(SAVE_FILE) as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return [dict(t) for t in DEFAULT_TASKS]
+
+    def save_tasks(self):
+        with open(SAVE_FILE, "w") as f:
+            json.dump(self.tasks, f, indent=2)
+
+    # ── UI Build 
+    def build_ui(self):
+        # ── Left sidebar ──
+        sidebar = tk.Frame(self.root, bg=SIDEBAR, width=170)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+
+        tk.Label(sidebar, text="✅ Todo", bg=SIDEBAR, fg=TEXT,
+                 font=("Segoe UI", 15, "bold"), pady=18).pack()
+
+        tk.Label(sidebar, text="CATEGORIES", bg=SIDEBAR, fg=MUTED,
+                 font=("Segoe UI", 8, "bold"), pady=4).pack()
+
+        for cat in CATEGORIES:
+            btn = tk.Radiobutton(
+                sidebar, text=cat, variable=self.current_cat, value=cat,
+                bg=SIDEBAR, fg=TEXT, selectcolor=ACCENT,
+                activebackground=SIDEBAR, activeforeground=TEXT,
+                font=("Segoe UI", 10), anchor="w", padx=14,
+                indicatoron=False, relief="flat", cursor="hand2",
+                command=self.refresh
+            )
+            btn.pack(fill="x", pady=1)
+
+        # Progress at bottom of sidebar
+        self.prog_label = tk.Label(sidebar, text="", bg=SIDEBAR, fg=MUTED,
+                                   font=("Segoe UI", 9), wraplength=150)
+        self.prog_label.pack(side="bottom", pady=14)
+
+        # ── Right main area ──
+        main = tk.Frame(self.root, bg=BG)
+        main.pack(side="left", fill="both", expand=True)
+
+        # Top bar
+        top = tk.Frame(main, bg=BG, pady=12, padx=14)
+        top.pack(fill="x")
+
+        self.title_lbl = tk.Label(top, text="All Tasks", bg=BG, fg=TEXT,
+                                  font=("Segoe UI", 14, "bold"))
+        self.title_lbl.pack(side="left")
+
+        # Search
+        search_frame = tk.Frame(top, bg=CARD, highlightbackground=MUTED,
+                                 highlightthickness=1)
+        search_frame.pack(side="right")
+        tk.Label(search_frame, text="🔍", bg=CARD, fg=MUTED,
+                 font=("Segoe UI", 10)).pack(side="left", padx=(6,0))
+        tk.Entry(search_frame, textvariable=self.search_var, bg=CARD, fg=TEXT,
+                 insertbackground=TEXT, relief="flat", font=("Segoe UI", 10),
+                 width=18).pack(side="left", padx=6, pady=5)
+
+        # Add task bar
+        add_bar = tk.Frame(main, bg=CARD, pady=8, padx=10)
+        add_bar.pack(fill="x", padx=14, pady=(0, 8))
+
+        self.cat_var = tk.StringVar(value="📚 Study")
+        cat_menu = tk.OptionMenu(add_bar, self.cat_var, *CATEGORIES[1:])
+        cat_menu.config(bg=SIDEBAR, fg=TEXT, activebackground=ACCENT,
+                        activeforeground=TEXT, relief="flat",
+                        font=("Segoe UI", 9), bd=0)
+        cat_menu["menu"].config(bg=SIDEBAR, fg=TEXT, activebackground=ACCENT)
+        cat_menu.pack(side="left", padx=(0, 8))
+
+        self.entry = tk.Entry(add_bar, bg=BG, fg=TEXT, insertbackground=TEXT,
+                              font=("Segoe UI", 11), relief="flat", width=34)
+        self.entry.pack(side="left", ipady=4, padx=4)
+        self.entry.bind("<Return>", lambda e: self.add_task())
+        self.entry.insert(0, "Add a new task…")
+        self.entry.config(fg=MUTED)
+        self.entry.bind("<FocusIn>",  self.clear_placeholder)
+        self.entry.bind("<FocusOut>", self.set_placeholder)
+
+        add_btn = tk.Button(add_bar, text="＋ Add", bg=ACCENT, fg="white",
+                            font=("Segoe UI", 10, "bold"), relief="flat",
+                            padx=14, pady=4, cursor="hand2",
+                            command=self.add_task)
+        add_btn.pack(side="left", padx=(4, 0))
+
+        # Task list (scrollable)
+        list_frame = tk.Frame(main, bg=BG)
+        list_frame.pack(fill="both", expand=True, padx=14, pady=(0, 10))
+
+        canvas = tk.Canvas(list_frame, bg=BG, highlightthickness=0)
+        scrollbar = tk.Scrollbar(list_frame, orient="vertical",
+                                  command=canvas.yview, bg=BG)
+        self.task_frame = tk.Frame(canvas, bg=BG)
+
+        self.task_frame.bind("<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+
+        canvas.create_window((0, 0), window=self.task_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        # Mouse wheel scroll
+        canvas.bind_all("<MouseWheel>",
+            lambda e: canvas.yview_scroll(-1*(e.delta//120), "units"))
+
+        self.canvas = canvas
+
+        # Bottom action bar
+        bot = tk.Frame(main, bg=CARD, pady=6, padx=14)
+        bot.pack(fill="x", side="bottom")
+
+        tk.Button(bot, text="🗑 Delete Done", bg=BG, fg=MUTED,
+                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
+                  command=self.delete_done).pack(side="left")
+        tk.Button(bot, text="✔ Mark All Done", bg=BG, fg=MUTED,
+                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
+                  command=self.mark_all_done).pack(side="left", padx=10)
+        tk.Button(bot, text="↺ Reset All", bg=BG, fg=MUTED,
+                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
+                  command=self.reset_all).pack(side="left")
+
+    # ── Placeholder helpers ───────────────────────────────
+    def clear_placeholder(self, e):
+        if self.entry.get() == "Add a new task…":
+            self.entry.delete(0, "end")
+            self.entry.config(fg=TEXT)
+
+    def set_placeholder(self, e):
+        if not self.entry.get().strip():
+            self.entry.insert(0, "Add a new task…")
+            self.entry.config(fg=MUTED)
+
+    # ── Core actions ──────────────────────────────────────
+    def add_task(self):
+        text = self.entry.get().strip()
+        if not text or text == "Add a new task…":
+            return
+        cat = self.cat_var.get()
+        self.tasks.append({"category": cat, "text": text, "done": False})
+        self.entry.delete(0, "end")
+        self.save_tasks()
+        self.refresh()
+
+    def toggle_task(self, idx):
+        self.tasks[idx]["done"] = not self.tasks[idx]["done"]
+        self.save_tasks()
+        self.refresh()
+
+    def delete_task(self, idx):
+        self.tasks.pop(idx)
+        self.save_tasks()
+        self.refresh()
+
+    def delete_done(self):
+        self.tasks = [t for t in self.tasks if not t["done"]]
+        self.save_tasks()
+        self.refresh()
+
+    def mark_all_done(self):
+        for t in self.tasks:
+            t["done"] = True
+        self.save_tasks()
+        self.refresh()
+
+    def reset_all(self):
+        if messagebox.askyesno("Reset", "Mark all tasks as not done?"):
+            for t in self.tasks:
+                t["done"] = False
+            self.save_tasks()
+            self.refresh()
+
+    # ── Refresh display ───────────────────────────────────
+    def refresh(self):
+        for w in self.task_frame.winfo_children():
+            w.destroy()
+
+        cat   = self.current_cat.get()
+        query = self.search_var.get().lower().strip()
+
+        # Filter
+        visible = [
+            (i, t) for i, t in enumerate(self.tasks)
+            if (cat == "All" or t["category"] == cat)
+            and (not query or query in t["text"].lower())
+        ]
+
+        self.title_lbl.config(text=cat if cat != "All" else "All Tasks")
+
+        # Group by category when showing All
+        if cat == "All":
+            grouped = {}
+            for i, t in visible:
+                grouped.setdefault(t["category"], []).append((i, t))
+            for group_cat, items in grouped.items():
+                color = CAT_COLORS.get(group_cat, ACCENT)
+                tk.Label(self.task_frame, text=group_cat, bg=BG, fg=color,
+                         font=("Segoe UI", 10, "bold"),
+                         pady=6, padx=4, anchor="w").pack(fill="x")
+                for i, t in items:
+                    self.draw_task(i, t)
+        else:
+            for i, t in visible:
+                self.draw_task(i, t)
+
+        if not visible:
+            tk.Label(self.task_frame, text="No tasks here yet! Add one above ☝️",
+                     bg=BG, fg=MUTED, font=("Segoe UI", 11),
+                     pady=30).pack()
+
+        # Progress
+        total = len(self.tasks)
+        done  = sum(1 for t in self.tasks if t["done"])
+        pct   = int(done / total * 100) if total else 0
+        self.prog_label.config(
+            text=f"{done}/{total} done\n{pct}% complete 🎯"
+        )
+
+    def draw_task(self, idx, task):
+        color = CAT_COLORS.get(task["category"], ACCENT)
+        bg    = DONE_CLR if task["done"] else CARD
+
+        row = tk.Frame(self.task_frame, bg=bg, pady=6, padx=8,
+                       highlightbackground=color if not task["done"] else DONE_CLR,
+                       highlightthickness=1)
+        row.pack(fill="x", pady=3)
+
+        # Colored dot
+        tk.Label(row, text="●", bg=bg,
+                 fg=color if not task["done"] else MUTED,
+                 font=("Segoe UI", 10)).pack(side="left", padx=(4, 8))
+
+        # Checkbox-style toggle button
+        chk_text = "☑" if task["done"] else "☐"
+        chk = tk.Button(row, text=chk_text, bg=bg,
+                        fg=color if not task["done"] else MUTED,
+                        font=("Segoe UI", 13), relief="flat", cursor="hand2",
+                        command=lambda i=idx: self.toggle_task(i))
+        chk.pack(side="left", padx=(0, 8))
+
+        # Task text
+        style = ("Segoe UI", 10)
+        fg_text = MUTED if task["done"] else TEXT
+        lbl = tk.Label(row, text=task["text"], bg=bg, fg=fg_text,
+                       font=style, anchor="w", wraplength=440, justify="left")
+        if task["done"]:
+            lbl.config(font=("Segoe UI", 10, "overstrike"))
+        lbl.pack(side="left", fill="x", expand=True)
+
+        # Delete button (shows on hover via simple approach)
+        del_btn = tk.Button(row, text="✕", bg=bg, fg=MUTED,
+                            font=("Segoe UI", 9), relief="flat", cursor="hand2",
+                            command=lambda i=idx: self.delete_task(i))
+        del_btn.pack(side="right", padx=4)
+
+
+# ── Run ───────────────────────────────────────────────────
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = TodoApp(root)
+    root.mainloop()
